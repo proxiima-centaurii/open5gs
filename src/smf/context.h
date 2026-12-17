@@ -352,6 +352,7 @@ typedef struct smf_sess_s {
     ogs_ip_t        remote_ul_ip;       /* Remote Uplink IPv4/IPv6 */
 
     char            *gx_sid;        /* Gx Session ID */
+    bool            gx_netloc_event_requested; /* Request metadata only */
     char            *gy_sid;        /* Gx Session ID */
     char            *s6b_sid;       /* S6b Session ID */
 

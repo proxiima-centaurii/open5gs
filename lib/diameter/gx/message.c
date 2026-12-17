@@ -130,6 +130,19 @@ void ogs_diam_gx_decode_event_trigger(
         message->access_network_info_report = true;
 }
 
+bool ogs_diam_gx_netloc_event_after_update(
+        bool previous, const ogs_diam_gx_message_t *message)
+{
+    if (!message || message->event_trigger_invalid ||
+        message->event_trigger_reset)
+        return false;
+
+    if (!message->event_trigger_present)
+        return previous;
+
+    return message->access_network_info_report;
+}
+
 uint8_t ogs_diam_gx_required_access_info_mask(
         uint32_t vendor, int32_t value)
 {

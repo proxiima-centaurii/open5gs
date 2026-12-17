@@ -194,6 +194,9 @@ void ogs_diam_gx_decode_event_trigger(
         ogs_diam_gx_message_t *message,
         uint32_t vendor, int32_t value);
 
+bool ogs_diam_gx_netloc_event_after_update(
+        bool previous, const ogs_diam_gx_message_t *message);
+
 bool ogs_diam_gx_is_access_network_info_report(
         uint32_t vendor, int32_t value);
 

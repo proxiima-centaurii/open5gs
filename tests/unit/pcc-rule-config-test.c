@@ -335,6 +335,44 @@ static void pcc_rule_netloc_event_list(abts_case *tc, void *data)
     ogs_free(message);
 }
 
+static void pcc_rule_netloc_event_lifecycle(abts_case *tc, void *data)
+{
+    ogs_diam_gx_message_t *message =
+        ogs_calloc(1, sizeof(*message));
+
+    ogs_assert(message);
+
+    /* Absent list preserves the previous state. */
+    ABTS_INT_EQUAL(tc, 1,
+            ogs_diam_gx_netloc_event_after_update(true, message));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_event_after_update(false, message));
+
+    /* A replacement list without NetLoc clears the request. */
+    message->event_trigger_present = true;
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_event_after_update(true, message));
+
+    /* Explicit reset clears pending request metadata. */
+    message->event_trigger_reset = true;
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_event_after_update(true, message));
+
+    /* Invalid metadata must not preserve an active request. */
+    message->event_trigger_invalid = true;
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_event_after_update(true, message));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_event_after_update(true, NULL));
+
+    ogs_free(message);
+}
+
 static void pcc_rule_remove_access_info(abts_case *tc, void *data)
 {
     ogs_pcc_rule_t rules[4] = {0};
@@ -399,6 +437,7 @@ abts_suite *test_pcc_rule_config(abts_suite *suite)
     abts_run_test(suite, pcc_rule_partial_flows, NULL);
     abts_run_test(suite, pcc_rule_access_info_validation, NULL);
     abts_run_test(suite, pcc_rule_netloc_event_list, NULL);
+    abts_run_test(suite, pcc_rule_netloc_event_lifecycle, NULL);
     abts_run_test(suite, pcc_rule_remove_access_info, NULL);
     abts_run_test(suite, pcc_rule_access_info_copy, NULL);
     abts_run_test(suite, pcc_rule_max_rules, NULL);

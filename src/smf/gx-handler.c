@@ -56,6 +56,10 @@ uint32_t smf_gx_handle_cca_initial_request(
                                  ER_DIAMETER_AUTHENTICATION_REJECTED;
 
 
+    sess->gx_netloc_event_requested =
+        ogs_diam_gx_netloc_event_after_update(
+            sess->gx_netloc_event_requested, gx_message);
+
     sess->policy.num_of_pcc_rule = gx_message->session_data.num_of_pcc_rule;
     for (i = 0; i < gx_message->session_data.num_of_pcc_rule; i++)
         OGS_STORE_PCC_RULE(&sess->policy.pcc_rule[i],
@@ -371,6 +375,8 @@ uint32_t smf_gx_handle_cca_termination_request(
     ogs_assert(sess);
     ogs_assert(gx_message);
 
+    sess->gx_netloc_event_requested = false;
+
     ogs_debug("[SMF] Delete Session Response");
     ogs_debug("    SGW_S5C_TEID[0x%x] SMF_N4_TEID[0x%x]",
             sess->sgw_s5c_teid, sess->smf_n4_teid);
@@ -382,6 +388,10 @@ void smf_gx_handle_re_auth_request(
         smf_sess_t *sess, ogs_diam_gx_message_t *gx_message)
 {
     int i;
+
+    sess->gx_netloc_event_requested =
+        ogs_diam_gx_netloc_event_after_update(
+            sess->gx_netloc_event_requested, gx_message);
 
     sess->policy.num_of_pcc_rule = gx_message->session_data.num_of_pcc_rule;
     for (i = 0; i < gx_message->session_data.num_of_pcc_rule; i++)
