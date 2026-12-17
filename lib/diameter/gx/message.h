@@ -180,6 +180,9 @@ typedef struct ogs_diam_gx_message_s {
     ogs_session_data_t  session_data;
 } ogs_diam_gx_message_t;
 
+void ogs_diam_gx_apply_remove_access_info(
+        ogs_pcc_rule_t *rules, size_t count, uint8_t mask);
+
 int ogs_diam_gx_init(void);
 
 bool ogs_diam_gx_is_access_network_info_report(

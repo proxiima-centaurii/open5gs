@@ -303,6 +303,33 @@ static void pcc_rule_access_info_validation(abts_case *tc, void *data)
                 0, OGS_DIAM_GX_EVENT_TRIGGER_ACCESS_NETWORK_INFO_REPORT));
 }
 
+static void pcc_rule_remove_access_info(abts_case *tc, void *data)
+{
+    ogs_pcc_rule_t rules[4] = {0};
+    uint8_t mask = OGS_PCC_ACCESS_INFO_USER_LOCATION |
+        OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
+
+    rules[0].type = OGS_PCC_RULE_TYPE_REMOVE;
+    rules[0].required_access_info = OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
+
+    rules[1].type = OGS_PCC_RULE_TYPE_REMOVE;
+    rules[2].type = OGS_PCC_RULE_TYPE_REMOVE;
+    rules[3].type = OGS_PCC_RULE_TYPE_REMOVE;
+
+    ogs_diam_gx_apply_remove_access_info(&rules[1], 2, mask);
+
+    ABTS_INT_EQUAL(tc, OGS_PCC_ACCESS_INFO_MS_TIME_ZONE,
+            rules[0].required_access_info);
+    ABTS_INT_EQUAL(tc, mask, rules[1].required_access_info);
+    ABTS_INT_EQUAL(tc, mask, rules[2].required_access_info);
+    ABTS_INT_EQUAL(tc, 0, rules[3].required_access_info);
+
+    ogs_diam_gx_apply_remove_access_info(&rules[1], 2, 0);
+
+    ABTS_INT_EQUAL(tc, 0, rules[1].required_access_info);
+    ABTS_INT_EQUAL(tc, 0, rules[2].required_access_info);
+}
+
 static void pcc_rule_access_info_copy(abts_case *tc, void *data)
 {
     ogs_pcc_rule_t src = {0}, dst = {0};
@@ -339,6 +366,7 @@ abts_suite *test_pcc_rule_config(abts_suite *suite)
     abts_run_test(suite, pcc_rule_skipped_rule_qos, NULL);
     abts_run_test(suite, pcc_rule_partial_flows, NULL);
     abts_run_test(suite, pcc_rule_access_info_validation, NULL);
+    abts_run_test(suite, pcc_rule_remove_access_info, NULL);
     abts_run_test(suite, pcc_rule_access_info_copy, NULL);
     abts_run_test(suite, pcc_rule_max_rules, NULL);
     abts_run_test(suite, pcc_rule_too_many_rules, NULL);

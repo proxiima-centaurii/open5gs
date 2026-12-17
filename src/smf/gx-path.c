@@ -1510,7 +1510,10 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
                 fd_msg_browse(avpch1, MSG_BRW_NEXT, &avpch1, NULL);
             }
             break;
-        case OGS_DIAM_GX_AVP_CODE_CHARGING_RULE_REMOVE:
+        case OGS_DIAM_GX_AVP_CODE_CHARGING_RULE_REMOVE: {
+            int first_rule = gx_message->session_data.num_of_pcc_rule;
+            uint8_t required_access_info = 0;
+
             ret = fd_msg_browse(avp, MSG_BRW_FIRST_CHILD, &avpch1, NULL);
             ogs_assert(ret == 0);
             while (avpch1) {
@@ -1553,13 +1556,25 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
                         goto out;
                     }
                     break;
+                case OGS_DIAM_GX_AVP_CODE_REQUIRED_ACCESS_INFO:
+                    if (hdr->avp_value)
+                        required_access_info |=
+                            ogs_diam_gx_required_access_info_mask(
+                                hdr->avp_vendor, hdr->avp_value->i32);
+                    break;
                 default:
                     ogs_error("Not supported(%d)", hdr->avp_code);
                     break;
                 }
                 fd_msg_browse(avpch1, MSG_BRW_NEXT, &avpch1, NULL);
             }
+            if (gx_message->session_data.num_of_pcc_rule > first_rule)
+                ogs_diam_gx_apply_remove_access_info(
+                    &gx_message->session_data.pcc_rule[first_rule],
+                    gx_message->session_data.num_of_pcc_rule - first_rule,
+                    required_access_info);
             break;
+        }
         default:
             ogs_warn("Not supported(%d)", hdr->avp_code);
             break;

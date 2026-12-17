@@ -118,6 +118,20 @@ uint8_t ogs_diam_gx_required_access_info_mask(
     }
 }
 
+void ogs_diam_gx_apply_remove_access_info(
+        ogs_pcc_rule_t *rules, size_t count, uint8_t mask)
+{
+    size_t i;
+
+    mask &= OGS_PCC_ACCESS_INFO_USER_LOCATION |
+        OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
+
+    for (i = 0; i < count; i++) {
+        if (rules[i].type == OGS_PCC_RULE_TYPE_REMOVE)
+            rules[i].required_access_info = mask;
+    }
+}
+
 int ogs_diam_gx_init(void)
 {
     application_id_t id = OGS_DIAM_GX_APPLICATION_ID;
