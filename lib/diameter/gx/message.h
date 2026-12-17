@@ -182,6 +182,12 @@ typedef struct ogs_diam_gx_message_s {
 
 int ogs_diam_gx_init(void);
 
+bool ogs_diam_gx_is_access_network_info_report(
+        uint32_t vendor, int32_t value);
+
+uint8_t ogs_diam_gx_required_access_info_mask(
+        uint32_t vendor, int32_t value);
+
 #ifdef __cplusplus
 }
 #endif

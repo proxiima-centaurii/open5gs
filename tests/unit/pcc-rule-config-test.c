@@ -16,6 +16,7 @@
  */
 
 #include "ogs-app.h"
+#include "ogs-diameter-gx.h"
 #include "core/abts.h"
 
 #define SESSION_HEAD \
@@ -268,17 +269,63 @@ static void pcc_rule_too_many_flows(abts_case *tc, void *data)
     ogs_free(yaml);
 }
 
+static void pcc_rule_access_info_validation(abts_case *tc, void *data)
+{
+    ABTS_INT_EQUAL(tc, OGS_PCC_ACCESS_INFO_USER_LOCATION,
+            ogs_diam_gx_required_access_info_mask(
+                OGS_3GPP_VENDOR_ID,
+                OGS_DIAM_GX_REQUIRED_ACCESS_INFO_USER_LOCATION));
+
+    ABTS_INT_EQUAL(tc, OGS_PCC_ACCESS_INFO_MS_TIME_ZONE,
+            ogs_diam_gx_required_access_info_mask(
+                OGS_3GPP_VENDOR_ID,
+                OGS_DIAM_GX_REQUIRED_ACCESS_INFO_MS_TIME_ZONE));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_required_access_info_mask(
+                OGS_3GPP_VENDOR_ID, -1));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_required_access_info_mask(
+                0, OGS_DIAM_GX_REQUIRED_ACCESS_INFO_USER_LOCATION));
+
+    ABTS_INT_EQUAL(tc, 1,
+            ogs_diam_gx_is_access_network_info_report(
+                OGS_3GPP_VENDOR_ID,
+                OGS_DIAM_GX_EVENT_TRIGGER_ACCESS_NETWORK_INFO_REPORT));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_is_access_network_info_report(
+                OGS_3GPP_VENDOR_ID, -1));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_is_access_network_info_report(
+                0, OGS_DIAM_GX_EVENT_TRIGGER_ACCESS_NETWORK_INFO_REPORT));
+}
+
 static void pcc_rule_access_info_copy(abts_case *tc, void *data)
 {
     ogs_pcc_rule_t src = {0}, dst = {0};
 
-    src.required_access_info =
+    static const uint8_t access_info[] = {
+        0,
+        OGS_PCC_ACCESS_INFO_USER_LOCATION,
+        OGS_PCC_ACCESS_INFO_MS_TIME_ZONE,
         OGS_PCC_ACCESS_INFO_USER_LOCATION |
-        OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
+            OGS_PCC_ACCESS_INFO_MS_TIME_ZONE,
+        0,
+        OGS_PCC_ACCESS_INFO_USER_LOCATION |
+            OGS_PCC_ACCESS_INFO_MS_TIME_ZONE
+    };
+    size_t i;
 
-    OGS_STORE_PCC_RULE(&dst, &src);
-    ABTS_INT_EQUAL(tc, src.required_access_info,
-            dst.required_access_info);
+    for (i = 0; i < sizeof(access_info) / sizeof(access_info[0]); i++) {
+        src.required_access_info = access_info[i];
+
+        OGS_STORE_PCC_RULE(&dst, &src);
+        ABTS_INT_EQUAL(tc, src.required_access_info,
+                dst.required_access_info);
+    }
 
     OGS_PCC_RULE_FREE(&dst);
     ABTS_INT_EQUAL(tc, 0, dst.required_access_info);
@@ -291,6 +338,7 @@ abts_suite *test_pcc_rule_config(abts_suite *suite)
     abts_run_test(suite, pcc_rule_skipped_rule_flows, NULL);
     abts_run_test(suite, pcc_rule_skipped_rule_qos, NULL);
     abts_run_test(suite, pcc_rule_partial_flows, NULL);
+    abts_run_test(suite, pcc_rule_access_info_validation, NULL);
     abts_run_test(suite, pcc_rule_access_info_copy, NULL);
     abts_run_test(suite, pcc_rule_max_rules, NULL);
     abts_run_test(suite, pcc_rule_too_many_rules, NULL);

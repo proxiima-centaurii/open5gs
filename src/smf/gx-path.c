@@ -1109,8 +1109,8 @@ static void smf_gx_cca_cb(void *data, struct msg **msg)
             break;
         case OGS_DIAM_GX_AVP_CODE_EVENT_TRIGGER:
             if (hdr->avp_value &&
-                hdr->avp_value->i32 ==
-                    OGS_DIAM_GX_EVENT_TRIGGER_ACCESS_NETWORK_INFO_REPORT)
+                ogs_diam_gx_is_access_network_info_report(
+                    hdr->avp_vendor, hdr->avp_value->i32))
                 gx_message->access_network_info_report = true;
             break;
         /*
@@ -1440,8 +1440,8 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
             break;
         case OGS_DIAM_GX_AVP_CODE_EVENT_TRIGGER:
             if (hdr->avp_value &&
-                hdr->avp_value->i32 ==
-                    OGS_DIAM_GX_EVENT_TRIGGER_ACCESS_NETWORK_INFO_REPORT)
+                ogs_diam_gx_is_access_network_info_report(
+                    hdr->avp_vendor, hdr->avp_value->i32))
                 gx_message->access_network_info_report = true;
             break;
         case OGS_DIAM_GX_AVP_CODE_CHARGING_RULE_INSTALL:
@@ -1729,21 +1729,14 @@ static int decode_pcc_rule_definition(
             ogs_assert(pcc_rule->name);
             break;
         case OGS_DIAM_GX_AVP_CODE_REQUIRED_ACCESS_INFO:
-            if (!hdr->avp_value)
-                break;
+            if (hdr->avp_value) {
+                uint8_t mask = ogs_diam_gx_required_access_info_mask(
+                        hdr->avp_vendor, hdr->avp_value->i32);
 
-            switch (hdr->avp_value->i32) {
-            case OGS_DIAM_GX_REQUIRED_ACCESS_INFO_USER_LOCATION:
-                pcc_rule->required_access_info |=
-                    OGS_PCC_ACCESS_INFO_USER_LOCATION;
-                break;
-            case OGS_DIAM_GX_REQUIRED_ACCESS_INFO_MS_TIME_ZONE:
-                pcc_rule->required_access_info |=
-                    OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
-                break;
-            default:
-                ogs_warn("Unsupported Required-Access-Info value");
-                break;
+                pcc_rule->required_access_info |= mask;
+
+                if (hdr->avp_vendor == OGS_3GPP_VENDOR_ID && !mask)
+                    ogs_warn("Unsupported Required-Access-Info value");
             }
             break;
         case OGS_DIAM_GX_AVP_CODE_FLOW_INFORMATION:

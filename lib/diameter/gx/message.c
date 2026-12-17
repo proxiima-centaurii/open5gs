@@ -95,6 +95,29 @@ struct dict_object *ogs_diam_gx_an_trusted = NULL;
 
 extern int ogs_dict_gx_entry(char *conffile);
 
+bool ogs_diam_gx_is_access_network_info_report(
+        uint32_t vendor, int32_t value)
+{
+    return vendor == OGS_3GPP_VENDOR_ID &&
+        value == OGS_DIAM_GX_EVENT_TRIGGER_ACCESS_NETWORK_INFO_REPORT;
+}
+
+uint8_t ogs_diam_gx_required_access_info_mask(
+        uint32_t vendor, int32_t value)
+{
+    if (vendor != OGS_3GPP_VENDOR_ID)
+        return 0;
+
+    switch (value) {
+    case OGS_DIAM_GX_REQUIRED_ACCESS_INFO_USER_LOCATION:
+        return OGS_PCC_ACCESS_INFO_USER_LOCATION;
+    case OGS_DIAM_GX_REQUIRED_ACCESS_INFO_MS_TIME_ZONE:
+        return OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
+    default:
+        return 0;
+    }
+}
+
 int ogs_diam_gx_init(void)
 {
     application_id_t id = OGS_DIAM_GX_APPLICATION_ID;

@@ -59,6 +59,7 @@ testunit_unit_exe = executable('unit',
                     libdbi_dep,
                     libipfw_dep,
                     libpfcp_dep,
+                    libdiameter_gx_dep,
                     libnrf_dep,
                     libmme_dep,
                     libamf_dep])
