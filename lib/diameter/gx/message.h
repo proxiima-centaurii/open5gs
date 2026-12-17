@@ -175,6 +175,9 @@ typedef struct ogs_diam_gx_message_s {
 #define OGS_DIAM_GX_CC_REQUEST_TYPE_EVENT_REQUEST                   4
     uint32_t            cc_request_type;
 
+    bool event_trigger_present;
+    bool event_trigger_reset;
+    bool event_trigger_invalid;
     bool access_network_info_report;
 
     ogs_session_data_t  session_data;
@@ -184,6 +187,12 @@ void ogs_diam_gx_apply_remove_access_info(
         ogs_pcc_rule_t *rules, size_t count, uint8_t mask);
 
 int ogs_diam_gx_init(void);
+
+#define OGS_DIAM_GX_EVENT_TRIGGER_NO_EVENT_TRIGGERS 14
+
+void ogs_diam_gx_decode_event_trigger(
+        ogs_diam_gx_message_t *message,
+        uint32_t vendor, int32_t value);
 
 bool ogs_diam_gx_is_access_network_info_report(
         uint32_t vendor, int32_t value);

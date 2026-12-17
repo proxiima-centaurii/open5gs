@@ -303,6 +303,38 @@ static void pcc_rule_access_info_validation(abts_case *tc, void *data)
                 0, OGS_DIAM_GX_EVENT_TRIGGER_ACCESS_NETWORK_INFO_REPORT));
 }
 
+static void pcc_rule_netloc_event_list(abts_case *tc, void *data)
+{
+    ogs_diam_gx_message_t *message =
+        ogs_calloc(1, sizeof(*message));
+
+    ogs_assert(message);
+
+    /* No trigger list. */
+    ABTS_INT_EQUAL(tc, 0, message->event_trigger_present);
+
+    /* Unexpected vendor must not affect the trigger list. */
+    ogs_diam_gx_decode_event_trigger(message, 0, 0);
+    ABTS_INT_EQUAL(tc, 0, message->event_trigger_present);
+
+    /* Explicit reset. */
+    ogs_diam_gx_decode_event_trigger(message, OGS_3GPP_VENDOR_ID,
+            OGS_DIAM_GX_EVENT_TRIGGER_NO_EVENT_TRIGGERS);
+
+    ABTS_INT_EQUAL(tc, 1, message->event_trigger_present);
+    ABTS_INT_EQUAL(tc, 1, message->event_trigger_reset);
+    ABTS_INT_EQUAL(tc, 0, message->event_trigger_invalid);
+    ABTS_INT_EQUAL(tc, 0, message->access_network_info_report);
+
+    /* A reset combined with another trigger is invalid. */
+    ogs_diam_gx_decode_event_trigger(message, OGS_3GPP_VENDOR_ID, 0);
+
+    ABTS_INT_EQUAL(tc, 1, message->event_trigger_invalid);
+    ABTS_INT_EQUAL(tc, 0, message->access_network_info_report);
+
+    ogs_free(message);
+}
+
 static void pcc_rule_remove_access_info(abts_case *tc, void *data)
 {
     ogs_pcc_rule_t rules[4] = {0};
@@ -366,6 +398,7 @@ abts_suite *test_pcc_rule_config(abts_suite *suite)
     abts_run_test(suite, pcc_rule_skipped_rule_qos, NULL);
     abts_run_test(suite, pcc_rule_partial_flows, NULL);
     abts_run_test(suite, pcc_rule_access_info_validation, NULL);
+    abts_run_test(suite, pcc_rule_netloc_event_list, NULL);
     abts_run_test(suite, pcc_rule_remove_access_info, NULL);
     abts_run_test(suite, pcc_rule_access_info_copy, NULL);
     abts_run_test(suite, pcc_rule_max_rules, NULL);

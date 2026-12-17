@@ -1108,10 +1108,9 @@ static void smf_gx_cca_cb(void *data, struct msg **msg)
             /* Already processed above */
             break;
         case OGS_DIAM_GX_AVP_CODE_EVENT_TRIGGER:
-            if (hdr->avp_value &&
-                ogs_diam_gx_is_access_network_info_report(
-                    hdr->avp_vendor, hdr->avp_value->i32))
-                gx_message->access_network_info_report = true;
+            if (hdr->avp_value)
+                ogs_diam_gx_decode_event_trigger(
+                    gx_message, hdr->avp_vendor, hdr->avp_value->i32);
             break;
         /*
          * Framed-Route / Framed-IPv6-Route (Open5GS extension)
@@ -1439,10 +1438,9 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
         case OGS_DIAM_GX_AVP_CODE_RE_AUTH_REQUEST_TYPE:
             break;
         case OGS_DIAM_GX_AVP_CODE_EVENT_TRIGGER:
-            if (hdr->avp_value &&
-                ogs_diam_gx_is_access_network_info_report(
-                    hdr->avp_vendor, hdr->avp_value->i32))
-                gx_message->access_network_info_report = true;
+            if (hdr->avp_value)
+                ogs_diam_gx_decode_event_trigger(
+                    gx_message, hdr->avp_vendor, hdr->avp_value->i32);
             break;
         case OGS_DIAM_GX_AVP_CODE_CHARGING_RULE_INSTALL:
             ret = fd_msg_browse(avp, MSG_BRW_FIRST_CHILD, &avpch1, NULL);

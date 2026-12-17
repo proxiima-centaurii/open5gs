@@ -102,6 +102,34 @@ bool ogs_diam_gx_is_access_network_info_report(
         value == OGS_DIAM_GX_EVENT_TRIGGER_ACCESS_NETWORK_INFO_REPORT;
 }
 
+void ogs_diam_gx_decode_event_trigger(
+        ogs_diam_gx_message_t *message,
+        uint32_t vendor, int32_t value)
+{
+    bool reset;
+
+    if (!message || vendor != OGS_3GPP_VENDOR_ID)
+        return;
+
+    reset = value == OGS_DIAM_GX_EVENT_TRIGGER_NO_EVENT_TRIGGERS;
+
+    if (message->event_trigger_present &&
+        (message->event_trigger_reset || reset)) {
+        message->event_trigger_invalid = true;
+        message->access_network_info_report = false;
+    }
+
+    message->event_trigger_present = true;
+
+    if (reset)
+        message->event_trigger_reset = true;
+
+    if (!message->event_trigger_invalid &&
+        !message->event_trigger_reset &&
+        ogs_diam_gx_is_access_network_info_report(vendor, value))
+        message->access_network_info_report = true;
+}
+
 uint8_t ogs_diam_gx_required_access_info_mask(
         uint32_t vendor, int32_t value)
 {
