@@ -30,6 +30,21 @@ extern "C" {
 
 #define OGS_DIAM_GX_APPLICATION_ID 16777238
 
+/* TS 29.212, clause 5.4.1 */
+#define OGS_DIAM_GX_FEATURE_NETLOC                         (1U << 10)
+
+/* TS 29.212, clause 5.3 */
+#define OGS_DIAM_GX_AVP_CODE_REQUIRED_ACCESS_INFO          (536)
+#define OGS_DIAM_GX_AVP_CODE_EVENT_TRIGGER                 (1006)
+#define OGS_DIAM_GX_AVP_CODE_USER_LOCATION_INFO_TIME       (2812)
+#define OGS_DIAM_GX_AVP_CODE_NETLOC_ACCESS_SUPPORT         (2824)
+
+#define OGS_DIAM_GX_EVENT_TRIGGER_ACCESS_NETWORK_INFO_REPORT 45
+#define OGS_DIAM_GX_NETLOC_ACCESS_NOT_SUPPORTED               0
+
+#define OGS_DIAM_GX_REQUIRED_ACCESS_INFO_USER_LOCATION        0
+#define OGS_DIAM_GX_REQUIRED_ACCESS_INFO_MS_TIME_ZONE         1
+
 #define OGS_DIAM_GX_AVP_CODE_RE_AUTH_REQUEST_TYPE           (285)
 #define OGS_DIAM_GX_AVP_CODE_CC_REQUEST_NUMBER              (415)
 #define OGS_DIAM_GX_AVP_CODE_CC_REQUEST_TYPE                (416)
@@ -95,6 +110,9 @@ extern struct dict_object *ogs_diam_gx_default_eps_bearer_qos;
 extern struct dict_object *ogs_diam_gx_3gpp_ms_timezone;
 extern struct dict_object *ogs_diam_gx_3gpp_charging_characteristics;
 extern struct dict_object *ogs_diam_gx_event_trigger;
+extern struct dict_object *ogs_diam_gx_required_access_info;
+extern struct dict_object *ogs_diam_gx_user_location_info_time;
+extern struct dict_object *ogs_diam_gx_netloc_access_support;
 extern struct dict_object *ogs_diam_gx_bearer_control_mode;
 extern struct dict_object *ogs_diam_gx_charging_rule_install;
 extern struct dict_object *ogs_diam_gx_charging_rule_remove;
@@ -156,6 +174,8 @@ typedef struct ogs_diam_gx_message_s {
 #define OGS_DIAM_GX_CC_REQUEST_TYPE_TERMINATION_REQUEST             3
 #define OGS_DIAM_GX_CC_REQUEST_TYPE_EVENT_REQUEST                   4
     uint32_t            cc_request_type;
+
+    bool access_network_info_report;
 
     ogs_session_data_t  session_data;
 } ogs_diam_gx_message_t;

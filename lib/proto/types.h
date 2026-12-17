@@ -602,6 +602,10 @@ typedef struct ogs_pcc_rule_s {
     char *qos_id; /* 5GC: referenced QoS Data Id */
     char *name;   /* EPC */
 
+#define OGS_PCC_ACCESS_INFO_USER_LOCATION (1U << 0)
+#define OGS_PCC_ACCESS_INFO_MS_TIME_ZONE  (1U << 1)
+    uint8_t required_access_info; /* EPC NetLoc */
+
     ogs_flow_t flow[OGS_MAX_NUM_OF_FLOW_IN_PCC_RULE];
     int num_of_flow;
 
@@ -619,6 +623,8 @@ typedef struct ogs_pcc_rule_s {
         ogs_assert((__dST) != NULL); \
         OGS_PCC_RULE_FREE(__dST); \
         (__dST)->type = (__sRC)->type; \
+        (__dST)->required_access_info = \
+            (__sRC)->required_access_info; \
         if ((__sRC)->name) { \
             (__dST)->name = ogs_strdup((__sRC)->name); \
             ogs_assert((__dST)->name); \

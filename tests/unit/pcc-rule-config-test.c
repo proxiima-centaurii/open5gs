@@ -268,6 +268,22 @@ static void pcc_rule_too_many_flows(abts_case *tc, void *data)
     ogs_free(yaml);
 }
 
+static void pcc_rule_access_info_copy(abts_case *tc, void *data)
+{
+    ogs_pcc_rule_t src = {0}, dst = {0};
+
+    src.required_access_info =
+        OGS_PCC_ACCESS_INFO_USER_LOCATION |
+        OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
+
+    OGS_STORE_PCC_RULE(&dst, &src);
+    ABTS_INT_EQUAL(tc, src.required_access_info,
+            dst.required_access_info);
+
+    OGS_PCC_RULE_FREE(&dst);
+    ABTS_INT_EQUAL(tc, 0, dst.required_access_info);
+}
+
 abts_suite *test_pcc_rule_config(abts_suite *suite)
 {
     suite = ADD_SUITE(suite)
@@ -275,6 +291,7 @@ abts_suite *test_pcc_rule_config(abts_suite *suite)
     abts_run_test(suite, pcc_rule_skipped_rule_flows, NULL);
     abts_run_test(suite, pcc_rule_skipped_rule_qos, NULL);
     abts_run_test(suite, pcc_rule_partial_flows, NULL);
+    abts_run_test(suite, pcc_rule_access_info_copy, NULL);
     abts_run_test(suite, pcc_rule_max_rules, NULL);
     abts_run_test(suite, pcc_rule_too_many_rules, NULL);
     abts_run_test(suite, pcc_rule_max_flows, NULL);

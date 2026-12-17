@@ -60,6 +60,9 @@ struct dict_object *ogs_diam_gx_default_eps_bearer_qos = NULL;
 struct dict_object *ogs_diam_gx_3gpp_ms_timezone = NULL;
 struct dict_object *ogs_diam_gx_3gpp_charging_characteristics = NULL;
 struct dict_object *ogs_diam_gx_event_trigger = NULL;
+struct dict_object *ogs_diam_gx_required_access_info = NULL;
+struct dict_object *ogs_diam_gx_user_location_info_time = NULL;
+struct dict_object *ogs_diam_gx_netloc_access_support = NULL;
 struct dict_object *ogs_diam_gx_bearer_control_mode = NULL;
 struct dict_object *ogs_diam_gx_charging_rule_install = NULL;
 struct dict_object *ogs_diam_gx_charging_rule_remove = NULL;
@@ -136,6 +139,9 @@ int ogs_diam_gx_init(void)
     CHECK_dict_search(DICT_AVP, AVP_BY_NAME_ALL_VENDORS, "3GPP-MS-TimeZone", &ogs_diam_gx_3gpp_ms_timezone);
 
     CHECK_dict_search(DICT_AVP, AVP_BY_NAME_ALL_VENDORS, "Event-Trigger", &ogs_diam_gx_event_trigger);
+    CHECK_dict_search(DICT_AVP, AVP_BY_NAME_ALL_VENDORS, "Required-Access-Info", &ogs_diam_gx_required_access_info);
+    CHECK_dict_search(DICT_AVP, AVP_BY_NAME_ALL_VENDORS, "User-Location-Info-Time", &ogs_diam_gx_user_location_info_time);
+    CHECK_dict_search(DICT_AVP, AVP_BY_NAME_ALL_VENDORS, "NetLoc-Access-Support", &ogs_diam_gx_netloc_access_support);
     CHECK_dict_search(DICT_AVP, AVP_BY_NAME_ALL_VENDORS, "Bearer-Control-Mode", &ogs_diam_gx_bearer_control_mode);
 
     CHECK_dict_search(DICT_AVP, AVP_BY_NAME_ALL_VENDORS, "3GPP-Charging-Characteristics", &ogs_diam_gx_3gpp_charging_characteristics);
