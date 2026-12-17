@@ -26,6 +26,16 @@
 #include "binding.h"
 
 /* Returns ER_DIAMETER_SUCCESS on success, Diameter error code on failue. */
+void smf_gx_update_netloc_request_state(
+        smf_sess_t *sess, const ogs_diam_gx_message_t *message)
+{
+    ogs_assert(sess);
+
+    sess->gx_netloc_event_requested =
+        ogs_diam_gx_netloc_event_after_update(
+            sess->gx_netloc_event_requested, message);
+}
+
 uint32_t smf_gx_handle_cca_initial_request(
         smf_sess_t *sess, ogs_diam_gx_message_t *gx_message,
         ogs_gtp_xact_t *gtp_xact)
@@ -56,9 +66,7 @@ uint32_t smf_gx_handle_cca_initial_request(
                                  ER_DIAMETER_AUTHENTICATION_REJECTED;
 
 
-    sess->gx_netloc_event_requested =
-        ogs_diam_gx_netloc_event_after_update(
-            sess->gx_netloc_event_requested, gx_message);
+    smf_gx_update_netloc_request_state(sess, gx_message);
 
     sess->policy.num_of_pcc_rule = gx_message->session_data.num_of_pcc_rule;
     for (i = 0; i < gx_message->session_data.num_of_pcc_rule; i++)
@@ -375,7 +383,7 @@ uint32_t smf_gx_handle_cca_termination_request(
     ogs_assert(sess);
     ogs_assert(gx_message);
 
-    sess->gx_netloc_event_requested = false;
+    smf_gx_update_netloc_request_state(sess, NULL);
 
     ogs_debug("[SMF] Delete Session Response");
     ogs_debug("    SGW_S5C_TEID[0x%x] SMF_N4_TEID[0x%x]",
@@ -389,9 +397,7 @@ void smf_gx_handle_re_auth_request(
 {
     int i;
 
-    sess->gx_netloc_event_requested =
-        ogs_diam_gx_netloc_event_after_update(
-            sess->gx_netloc_event_requested, gx_message);
+    smf_gx_update_netloc_request_state(sess, gx_message);
 
     sess->policy.num_of_pcc_rule = gx_message->session_data.num_of_pcc_rule;
     for (i = 0; i < gx_message->session_data.num_of_pcc_rule; i++)

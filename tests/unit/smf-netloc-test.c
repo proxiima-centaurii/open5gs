@@ -1,0 +1,73 @@
+/*
+ * Copyright (C) 2026 by Sukchan Lee <acetcom@gmail.com>
+ *
+ * This file is part of Open5GS.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include "smf/context.h"
+#include "smf/gx-handler.h"
+#include "core/abts.h"
+
+static void test_netloc_session_lifecycle(abts_case *tc, void *data)
+{
+    smf_sess_t *first = ogs_calloc(1, sizeof(*first));
+    smf_sess_t *second = ogs_calloc(1, sizeof(*second));
+    ogs_diam_gx_message_t *message =
+        ogs_calloc(1, sizeof(*message));
+
+    ogs_assert(first && second && message);
+
+    /* Synthetic request metadata: no subscriber location data. */
+    message->event_trigger_present = true;
+    message->access_network_info_report = true;
+
+    smf_gx_update_netloc_request_state(first, message);
+
+    ABTS_INT_EQUAL(tc, 1, first->gx_netloc_event_requested);
+    ABTS_INT_EQUAL(tc, 0, second->gx_netloc_event_requested);
+
+    /* Absent trigger list preserves existing session state. */
+    memset(message, 0, sizeof(*message));
+    smf_gx_update_netloc_request_state(first, message);
+
+    ABTS_INT_EQUAL(tc, 1, first->gx_netloc_event_requested);
+
+    /* Replacement without NetLoc clears request metadata. */
+    message->event_trigger_present = true;
+    smf_gx_update_netloc_request_state(first, message);
+
+    ABTS_INT_EQUAL(tc, 0, first->gx_netloc_event_requested);
+
+    /* Session cleanup clears request metadata. */
+    first->gx_netloc_event_requested = true;
+    smf_gx_update_netloc_request_state(first, NULL);
+
+    ABTS_INT_EQUAL(tc, 0, first->gx_netloc_event_requested);
+    ABTS_INT_EQUAL(tc, 0, second->gx_netloc_event_requested);
+
+    ogs_free(message);
+    ogs_free(second);
+    ogs_free(first);
+}
+
+abts_suite *test_smf_netloc(abts_suite *suite)
+{
+    suite = ADD_SUITE(suite);
+
+    abts_run_test(suite, test_netloc_session_lifecycle, NULL);
+
+    return suite;
+}
