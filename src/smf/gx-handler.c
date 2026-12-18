@@ -66,6 +66,10 @@ uint32_t smf_gx_handle_cca_initial_request(
                                  ER_DIAMETER_AUTHENTICATION_REJECTED;
 
 
+    sess->gx_negotiated_feature_list_1 =
+        gx_message->peer_feature_list_1 &
+        OGS_DIAM_GX_LOCAL_FEATURE_LIST_1;
+
     smf_gx_update_netloc_request_state(sess, gx_message);
 
     sess->policy.num_of_pcc_rule = gx_message->session_data.num_of_pcc_rule;
@@ -383,6 +387,7 @@ uint32_t smf_gx_handle_cca_termination_request(
     ogs_assert(sess);
     ogs_assert(gx_message);
 
+    sess->gx_negotiated_feature_list_1 = 0;
     smf_gx_update_netloc_request_state(sess, NULL);
 
     ogs_debug("[SMF] Delete Session Response");

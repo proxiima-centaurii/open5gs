@@ -31,6 +31,7 @@ extern "C" {
 #define OGS_DIAM_GX_APPLICATION_ID 16777238
 
 /* TS 29.212, clause 5.4.1 */
+#define OGS_DIAM_GX_LOCAL_FEATURE_LIST_1 0x0000000bU
 #define OGS_DIAM_GX_FEATURE_NETLOC                         (1U << 10)
 
 /* TS 29.212, clause 5.3 */
@@ -174,6 +175,9 @@ typedef struct ogs_diam_gx_message_s {
 #define OGS_DIAM_GX_CC_REQUEST_TYPE_TERMINATION_REQUEST             3
 #define OGS_DIAM_GX_CC_REQUEST_TYPE_EVENT_REQUEST                   4
     uint32_t            cc_request_type;
+
+    bool peer_feature_list_1_present;
+    uint32_t peer_feature_list_1;
 
     bool event_trigger_present;
     bool event_trigger_reset;

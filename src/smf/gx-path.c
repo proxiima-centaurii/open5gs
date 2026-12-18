@@ -369,7 +369,7 @@ void smf_gx_send_ccr(smf_sess_t *sess, ogs_pool_id_t xact_id,
 
         ret = fd_msg_avp_new(ogs_diam_gx_feature_list, 0, &avpch1);
         ogs_assert(ret == 0);
-        val.u32 = 0x0000000b;
+        val.u32 = OGS_DIAM_GX_LOCAL_FEATURE_LIST_1;
         ret = fd_msg_avp_setvalue (avpch1, &val);
         ogs_assert(ret == 0);
         ret = fd_msg_avp_add (avp, MSG_BRW_LAST_CHILD, avpch1);
@@ -1102,10 +1102,53 @@ static void smf_gx_cca_cb(void *data, struct msg **msg)
         case AC_AUTH_APPLICATION_ID:
         case OGS_DIAM_GX_AVP_CODE_CC_REQUEST_TYPE:
         case OGS_DIAM_GX_AVP_CODE_CC_REQUEST_NUMBER:
-        case OGS_DIAM_GX_AVP_CODE_SUPPORTED_FEATURES:
         case OGS_DIAM_GX_AVP_CODE_QOS_INFORMATION:
         case OGS_DIAM_GX_AVP_CODE_DEFAULT_EPS_BEARER_QOS:
             /* Already processed above */
+            break;
+        case OGS_DIAM_GX_AVP_CODE_SUPPORTED_FEATURES:
+            if (hdr->avp_vendor != OGS_3GPP_VENDOR_ID)
+                break;
+
+            ret = fd_avp_search_avp(
+                    avp, ogs_diam_vendor_id, &avpch1);
+            if (ret || !avpch1)
+                break;
+
+            ret = fd_msg_avp_hdr(avpch1, &hdr);
+            if (ret || !hdr->avp_value ||
+                hdr->avp_value->u32 != OGS_3GPP_VENDOR_ID)
+                break;
+
+            ret = fd_avp_search_avp(
+                    avp, ogs_diam_gx_feature_list_id, &avpch1);
+            if (ret || !avpch1)
+                break;
+
+            ret = fd_msg_avp_hdr(avpch1, &hdr);
+            if (ret || !hdr->avp_value ||
+                hdr->avp_value->u32 != 1)
+                break;
+
+            /* Ambiguous duplicate groups must not establish capability. */
+            if (gx_message->peer_feature_list_1_present) {
+                gx_message->peer_feature_list_1 = 0;
+                break;
+            }
+
+            gx_message->peer_feature_list_1_present = true;
+
+            ret = fd_avp_search_avp(
+                    avp, ogs_diam_gx_feature_list, &avpch1);
+            if (ret || !avpch1)
+                break;
+
+            ret = fd_msg_avp_hdr(avpch1, &hdr);
+            if (ret || !hdr->avp_value)
+                break;
+
+            gx_message->peer_feature_list_1 =
+                hdr->avp_value->u32;
             break;
         case OGS_DIAM_GX_AVP_CODE_EVENT_TRIGGER:
             if (hdr->avp_value)
