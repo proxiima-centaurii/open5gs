@@ -63,11 +63,46 @@ static void test_netloc_session_lifecycle(abts_case *tc, void *data)
     ogs_free(first);
 }
 
+static void test_netloc_session_handlers(abts_case *tc, void *data)
+{
+    smf_sess_t *sess = ogs_calloc(1, sizeof(*sess));
+    ogs_diam_gx_message_t *message =
+        ogs_calloc(1, sizeof(*message));
+    ogs_gtp_xact_t *xact = ogs_calloc(1, sizeof(*xact));
+
+    ogs_assert(sess && message && xact);
+
+    /* A rejected initial session must not activate request metadata. */
+    message->result_code = ER_DIAMETER_AUTHENTICATION_REJECTED;
+    message->event_trigger_present = true;
+    message->access_network_info_report = true;
+
+    ABTS_INT_EQUAL(tc, ER_DIAMETER_AUTHENTICATION_REJECTED,
+            smf_gx_handle_cca_initial_request(sess, message, xact));
+
+    ABTS_INT_EQUAL(tc, 0, sess->gx_netloc_event_requested);
+
+    /* Termination must clear previously active request metadata. */
+    sess->gx_netloc_event_requested = true;
+
+    memset(message, 0, sizeof(*message));
+
+    ABTS_INT_EQUAL(tc, ER_DIAMETER_SUCCESS,
+            smf_gx_handle_cca_termination_request(sess, message, xact));
+
+    ABTS_INT_EQUAL(tc, 0, sess->gx_netloc_event_requested);
+
+    ogs_free(xact);
+    ogs_free(message);
+    ogs_free(sess);
+}
+
 abts_suite *test_smf_netloc(abts_suite *suite)
 {
     suite = ADD_SUITE(suite);
 
     abts_run_test(suite, test_netloc_session_lifecycle, NULL);
+    abts_run_test(suite, test_netloc_session_handlers, NULL);
 
     return suite;
 }
