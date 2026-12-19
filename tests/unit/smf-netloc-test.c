@@ -34,7 +34,16 @@ static void test_netloc_session_lifecycle(abts_case *tc, void *data)
     message->event_trigger_present = true;
     message->access_network_info_report = true;
 
+    /* Unnegotiated capability must not activate request state. */
     smf_gx_update_netloc_request_state(first, message);
+    ABTS_INT_EQUAL(tc, 0, first->gx_netloc_event_requested);
+
+    /* Simulated capability state for this unit test only. */
+    first->gx_negotiated_feature_list_1 =
+        OGS_DIAM_GX_FEATURE_NETLOC;
+
+    smf_gx_update_netloc_request_state(first, message);
+    smf_gx_update_netloc_request_state(second, message);
 
     ABTS_INT_EQUAL(tc, 1, first->gx_netloc_event_requested);
     ABTS_INT_EQUAL(tc, 0, second->gx_netloc_event_requested);
@@ -51,7 +60,17 @@ static void test_netloc_session_lifecycle(abts_case *tc, void *data)
 
     ABTS_INT_EQUAL(tc, 0, first->gx_netloc_event_requested);
 
+    /* Capability withdrawal clears pending request metadata. */
+    first->gx_netloc_event_requested = true;
+    first->gx_negotiated_feature_list_1 = 0;
+    message->access_network_info_report = true;
+
+    smf_gx_update_netloc_request_state(first, message);
+    ABTS_INT_EQUAL(tc, 0, first->gx_netloc_event_requested);
+
     /* Session cleanup clears request metadata. */
+    first->gx_negotiated_feature_list_1 =
+        OGS_DIAM_GX_FEATURE_NETLOC;
     first->gx_netloc_event_requested = true;
     smf_gx_update_netloc_request_state(first, NULL);
 
@@ -72,7 +91,11 @@ static void test_netloc_session_handlers(abts_case *tc, void *data)
 
     ogs_assert(sess && message && xact);
 
-    /* A rejected initial session must not activate request metadata. */
+    /* Rejection must clear previously active request metadata. */
+    sess->gx_negotiated_feature_list_1 =
+        OGS_DIAM_GX_FEATURE_NETLOC;
+    sess->gx_netloc_event_requested = true;
+
     message->result_code = ER_DIAMETER_AUTHENTICATION_REJECTED;
     message->event_trigger_present = true;
     message->access_network_info_report = true;
@@ -81,6 +104,8 @@ static void test_netloc_session_handlers(abts_case *tc, void *data)
             smf_gx_handle_cca_initial_request(sess, message, xact));
 
     ABTS_INT_EQUAL(tc, 0, sess->gx_netloc_event_requested);
+
+    ABTS_INT_EQUAL(tc, 0, sess->gx_negotiated_feature_list_1);
 
     /* Termination must clear previously active request metadata. */
     sess->gx_netloc_event_requested = true;

@@ -31,6 +31,12 @@ void smf_gx_update_netloc_request_state(
 {
     ogs_assert(sess);
 
+    if (!(sess->gx_negotiated_feature_list_1 &
+                OGS_DIAM_GX_FEATURE_NETLOC)) {
+        sess->gx_netloc_event_requested = false;
+        return;
+    }
+
     sess->gx_netloc_event_requested =
         ogs_diam_gx_netloc_event_after_update(
             sess->gx_netloc_event_requested, message);
@@ -61,9 +67,13 @@ uint32_t smf_gx_handle_cca_initial_request(
     ogs_debug("    SGW_S5C_TEID[0x%x] PGW_S5C_TEID[0x%x]",
             sess->sgw_s5c_teid, sess->smf_n4_teid);
 
-    if (gx_message->result_code != ER_DIAMETER_SUCCESS)
+    if (gx_message->result_code != ER_DIAMETER_SUCCESS) {
+        sess->gx_negotiated_feature_list_1 = 0;
+        smf_gx_update_netloc_request_state(sess, NULL);
+
         return gx_message->err ? *gx_message->err :
                                  ER_DIAMETER_AUTHENTICATION_REJECTED;
+    }
 
 
     sess->gx_negotiated_feature_list_1 =
