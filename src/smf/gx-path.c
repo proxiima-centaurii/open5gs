@@ -45,6 +45,22 @@ struct sess_state {
     struct timespec ts; /* Time of sending the message */
 };
 
+static bool netloc_direct_peer_matches(
+        struct msg *message, const char *expected)
+{
+    DiamId_t source = NULL;
+    size_t source_len = 0;
+
+    if (!message || !expected)
+        return false;
+
+    if (fd_msg_source_get(message, &source, &source_len) != 0)
+        return false;
+
+    return ogs_diam_gx_netloc_origin_matches(
+        expected, (const uint8_t *)source, source_len);
+}
+
 static OGS_POOL(sess_state_pool, struct sess_state);
 static ogs_thread_mutex_t sess_state_mutex;
 
@@ -1312,12 +1328,21 @@ static void smf_gx_cca_cb(void *data, struct msg **msg)
 
 process_message:
     if (!error && gx_message && sess_data) {
+        bool direct_peer = netloc_direct_peer_matches(
+                *msg, (const char *)sess_data->peer_host);
+
+        if (!direct_peer) {
+            sess_data->netloc_negotiated_features = 0;
+            sess_data->netloc_event_requested = false;
+        }
+
         if (gx_message->cc_request_type ==
                 OGS_DIAM_GX_CC_REQUEST_TYPE_INITIAL_REQUEST) {
             sess_data->netloc_negotiated_features = 0;
             sess_data->netloc_event_requested = false;
 
             if (gx_message->result_code == ER_DIAMETER_SUCCESS &&
+                direct_peer &&
                 gx_message->peer_feature_list_1_present)
                 sess_data->netloc_negotiated_features =
                     gx_message->peer_feature_list_1 &
@@ -1694,6 +1719,10 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
 
     /* Send Gx Event to SMF State Machine only if no error occurred */
     if (!error) {
+        netloc_origin_matches = netloc_origin_matches &&
+            netloc_direct_peer_matches(
+                qry, (const char *)sess_data->peer_host);
+
         if (!netloc_origin_matches) {
             int i;
 
