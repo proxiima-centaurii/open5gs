@@ -19,6 +19,7 @@
 
 #include "test-common.h"
 #include "test-fd-path.h"
+#include "ogs-diameter-gx.h"
 
 static ogs_diam_config_t diam_config;
 
@@ -74,6 +75,9 @@ int test_fd_init(void)
     test_diam_config();
 
     ret = ogs_diam_init(FD_MODE_CLIENT, NULL, &diam_config);
+    ogs_assert(ret == 0);
+
+    ret = ogs_diam_gx_init();
     ogs_assert(ret == 0);
 
     test_rx_init();

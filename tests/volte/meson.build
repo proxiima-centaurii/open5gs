@@ -28,13 +28,14 @@ testapp_volte_sources = files('''
     rx-test.c
     video-test.c
     cx-test.c
+    netloc-avp-test.c
 '''.split())
 
 testapp_volte_exe = executable('volte',
     sources : testapp_volte_sources,
     c_args : [testunit_core_cc_flags,
         '-DFD_EXT_DIR="@0@"'.format(build_subprojects_freeDiameter_extensions_dir)],
-    dependencies : libtestepc_dep)
+    dependencies : [libtestepc_dep, libdiameter_gx_dep])
 
 integration_tests += [
     ['volte', testapp_volte_exe, [],
