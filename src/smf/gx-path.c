@@ -943,6 +943,19 @@ static void smf_gx_cca_cb(void *data, struct msg **msg)
         ogs_debug("    From '%.*s'",
                 (int)hdr->avp_value->os.len, hdr->avp_value->os.data);
 
+        /*
+         * NetLoc negotiation belongs to the existing Gx origin.
+         * Do not retain cached capability across an origin change.
+         */
+        if (sess_data->peer_host &&
+            !ogs_diam_gx_netloc_origin_matches(
+                (const char *)sess_data->peer_host,
+                hdr->avp_value->os.data,
+                hdr->avp_value->os.len)) {
+            sess_data->netloc_negotiated_features = 0;
+            sess_data->netloc_event_requested = false;
+        }
+
         /* Update peer host information */
         if (sess_data->peer_host)
             ogs_free(sess_data->peer_host);
@@ -1465,6 +1478,8 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
     uint32_t experimental_result_code = 0;
     int error = 0;
     bool netloc_access_unsupported = false;
+    bool netloc_origin_seen = false;
+    bool netloc_origin_matches = false;
 
     ogs_assert(msg);
 
@@ -1511,8 +1526,20 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
         }
 
         switch(hdr->avp_code) {
-        case AC_SESSION_ID:
         case AC_ORIGIN_HOST:
+            if (!netloc_origin_seen &&
+                hdr->avp_vendor == 0 && hdr->avp_value)
+                netloc_origin_matches =
+                    ogs_diam_gx_netloc_origin_matches(
+                        (const char *)sess_data->peer_host,
+                        hdr->avp_value->os.data,
+                        hdr->avp_value->os.len);
+            else
+                netloc_origin_matches = false;
+
+            netloc_origin_seen = true;
+            break;
+        case AC_SESSION_ID:
         case AC_ORIGIN_REALM:
         case AC_DESTINATION_REALM:
         case AC_DESTINATION_HOST:
@@ -1667,7 +1694,23 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
 
     /* Send Gx Event to SMF State Machine only if no error occurred */
     if (!error) {
+        if (!netloc_origin_matches) {
+            int i;
+
+            /* Preserve ordinary PCC processing. */
+            gx_message->event_trigger_present = false;
+            gx_message->event_trigger_reset = false;
+            gx_message->event_trigger_invalid = false;
+            gx_message->access_network_info_report = false;
+
+            for (i = 0;
+                    i < gx_message->session_data.num_of_pcc_rule; i++)
+                gx_message->session_data.pcc_rule[i].
+                    required_access_info = 0;
+        }
+
         netloc_access_unsupported =
+            netloc_origin_matches &&
             ogs_diam_gx_netloc_timezone_unsupported(
                 sess_data->netloc_negotiated_features,
                 sess_data->netloc_untrusted_wlan,

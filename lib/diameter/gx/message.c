@@ -143,6 +143,18 @@ bool ogs_diam_gx_netloc_event_after_update(
     return message->access_network_info_report;
 }
 
+bool ogs_diam_gx_netloc_origin_matches(
+        const char *expected, const uint8_t *origin, size_t length)
+{
+    if (!expected || !origin || !length)
+        return false;
+
+    if (strlen(expected) != length)
+        return false;
+
+    return ogs_strncasecmp(expected, (const char *)origin, length) == 0;
+}
+
 bool ogs_diam_gx_netloc_timezone_unsupported(
         uint32_t negotiated_features, bool untrusted_wlan,
         bool previous_event_requested,

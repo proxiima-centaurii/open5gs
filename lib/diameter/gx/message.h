@@ -204,6 +204,9 @@ bool ogs_diam_gx_netloc_event_after_update(
 bool ogs_diam_gx_is_access_network_info_report(
         uint32_t vendor, int32_t value);
 
+bool ogs_diam_gx_netloc_origin_matches(
+        const char *expected, const uint8_t *origin, size_t length);
+
 bool ogs_diam_gx_netloc_timezone_unsupported(
         uint32_t negotiated_features, bool untrusted_wlan,
         bool previous_event_requested,

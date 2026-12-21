@@ -373,6 +373,35 @@ static void pcc_rule_netloc_event_lifecycle(abts_case *tc, void *data)
     ogs_free(message);
 }
 
+static void pcc_rule_netloc_origin(abts_case *tc, void *data)
+{
+    const char *expected = "pcrf.example.invalid";
+    const uint8_t *origin = (const uint8_t *)expected;
+    size_t length = strlen(expected);
+
+    ABTS_INT_EQUAL(tc, 1,
+            ogs_diam_gx_netloc_origin_matches(
+                expected, origin, length));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_origin_matches(
+                expected, origin, length - 1));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_origin_matches(
+                expected,
+                (const uint8_t *)"other.example.invalid",
+                strlen("other.example.invalid")));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_origin_matches(
+                NULL, origin, length));
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_origin_matches(
+                expected, NULL, length));
+}
+
 static void pcc_rule_netloc_unsupported(abts_case *tc, void *data)
 {
     ogs_diam_gx_message_t *message =
@@ -512,6 +541,7 @@ abts_suite *test_pcc_rule_config(abts_suite *suite)
     abts_run_test(suite, pcc_rule_access_info_validation, NULL);
     abts_run_test(suite, pcc_rule_netloc_event_list, NULL);
     abts_run_test(suite, pcc_rule_netloc_event_lifecycle, NULL);
+    abts_run_test(suite, pcc_rule_netloc_origin, NULL);
     abts_run_test(suite, pcc_rule_netloc_unsupported, NULL);
     abts_run_test(suite, pcc_rule_remove_access_info, NULL);
     abts_run_test(suite, pcc_rule_access_info_copy, NULL);
