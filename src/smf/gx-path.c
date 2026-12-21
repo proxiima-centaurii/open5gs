@@ -1630,6 +1630,12 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
 
         e->sess_id = sess->id;
         e->gx_message = gx_message;
+
+        /* Restore Diameter state before publishing the SMF event. */
+        ret = fd_sess_state_store(smf_gx_reg, session, &sess_data);
+        ogs_assert(ret == 0);
+        ogs_assert(sess_data == NULL);
+
         rv = ogs_queue_push(ogs_app()->queue, e);
         if (rv != OGS_OK) {
             ogs_error("ogs_queue_push() failed:%d", (int)rv);
@@ -1657,11 +1663,6 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
     /* Set the Origin-Host, Origin-Realm, and Result-Code AVPs */
     ret = fd_msg_rescode_set(ans, (char *)"DIAMETER_SUCCESS", NULL, NULL, 1);
     ogs_assert(ret == 0);
-
-    /* Store this value in the session */
-    ret = fd_sess_state_store(smf_gx_reg, session, &sess_data);
-    ogs_assert(ret == 0);
-    ogs_assert(sess_data == NULL);
 
     /* Send the answer */
     ret = fd_msg_send(msg, NULL, NULL);
