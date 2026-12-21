@@ -206,6 +206,7 @@ bool ogs_diam_gx_is_access_network_info_report(
 
 bool ogs_diam_gx_netloc_timezone_unsupported(
         uint32_t negotiated_features, bool untrusted_wlan,
+        bool previous_event_requested,
         const ogs_diam_gx_message_t *message);
 
 uint8_t ogs_diam_gx_required_access_info_mask(

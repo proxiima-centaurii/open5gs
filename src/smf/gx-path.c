@@ -40,6 +40,7 @@ struct sess_state {
 
     uint32_t netloc_negotiated_features;
     bool netloc_untrusted_wlan;
+    bool netloc_event_requested;
 
     struct timespec ts; /* Time of sending the message */
 };
@@ -350,6 +351,12 @@ void smf_gx_send_ccr(smf_sess_t *sess, ogs_pool_id_t xact_id,
     }
     
     sess_data->netloc_untrusted_wlan = false;
+
+    sess_data->netloc_event_requested =
+        cc_request_type != OGS_DIAM_GX_CC_REQUEST_TYPE_TERMINATION_REQUEST &&
+        (sess_data->netloc_negotiated_features &
+            OGS_DIAM_GX_FEATURE_NETLOC) &&
+        sess->gx_netloc_event_requested;
 
     if (cc_request_type != OGS_DIAM_GX_CC_REQUEST_TYPE_TERMINATION_REQUEST) {
         /* Set Supported-Features */
@@ -1295,6 +1302,7 @@ process_message:
         if (gx_message->cc_request_type ==
                 OGS_DIAM_GX_CC_REQUEST_TYPE_INITIAL_REQUEST) {
             sess_data->netloc_negotiated_features = 0;
+            sess_data->netloc_event_requested = false;
 
             if (gx_message->result_code == ER_DIAMETER_SUCCESS &&
                 gx_message->peer_feature_list_1_present)
@@ -1304,7 +1312,16 @@ process_message:
         } else if (gx_message->cc_request_type ==
                 OGS_DIAM_GX_CC_REQUEST_TYPE_TERMINATION_REQUEST) {
             sess_data->netloc_negotiated_features = 0;
+            sess_data->netloc_event_requested = false;
         }
+
+        if (gx_message->result_code == ER_DIAMETER_SUCCESS &&
+            (sess_data->netloc_negotiated_features &
+                OGS_DIAM_GX_FEATURE_NETLOC))
+            sess_data->netloc_event_requested =
+                ogs_diam_gx_netloc_event_after_update(
+                    sess_data->netloc_event_requested,
+                    gx_message);
     }
 
     /* Prepare the event if no critical errors occurred */
@@ -1654,7 +1671,15 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
             ogs_diam_gx_netloc_timezone_unsupported(
                 sess_data->netloc_negotiated_features,
                 sess_data->netloc_untrusted_wlan,
+                sess_data->netloc_event_requested,
                 gx_message);
+
+        /*
+         * An explicit replacement invalidates the cached trigger.
+         * Synchronize again from the SMF on the next CCR.
+         */
+        if (gx_message->event_trigger_present)
+            sess_data->netloc_event_requested = false;
 
         e = smf_event_new(SMF_EVT_GX_MESSAGE);
         ogs_assert(e);

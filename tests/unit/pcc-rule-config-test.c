@@ -391,17 +391,17 @@ static void pcc_rule_netloc_unsupported(abts_case *tc, void *data)
     /* Synthetic negotiated session with unsupported access. */
     ABTS_INT_EQUAL(tc, 1,
             ogs_diam_gx_netloc_timezone_unsupported(
-                features, true, message));
+                features, true, false, message));
 
     /* Capability not negotiated. */
     ABTS_INT_EQUAL(tc, 0,
             ogs_diam_gx_netloc_timezone_unsupported(
-                0, true, message));
+                0, true, false, message));
 
     /* Access must be explicitly classified as untrusted WLAN. */
     ABTS_INT_EQUAL(tc, 0,
             ogs_diam_gx_netloc_timezone_unsupported(
-                features, false, message));
+                features, false, false, message));
 
     /* Mixed requests must not be classified as unsupported. */
     message->session_data.pcc_rule[0].required_access_info |=
@@ -409,7 +409,7 @@ static void pcc_rule_netloc_unsupported(abts_case *tc, void *data)
 
     ABTS_INT_EQUAL(tc, 0,
             ogs_diam_gx_netloc_timezone_unsupported(
-                features, true, message));
+                features, true, false, message));
 
     message->session_data.pcc_rule[0].required_access_info =
         OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
@@ -419,7 +419,22 @@ static void pcc_rule_netloc_unsupported(abts_case *tc, void *data)
 
     ABTS_INT_EQUAL(tc, 0,
             ogs_diam_gx_netloc_timezone_unsupported(
-                features, true, message));
+                features, true, false, message));
+
+    /* Previously active trigger survives an absent list. */
+    ABTS_INT_EQUAL(tc, 1,
+            ogs_diam_gx_netloc_timezone_unsupported(
+                features, true, true, message));
+
+    /* Explicit reset overrides previously active metadata. */
+    message->event_trigger_present = true;
+    message->event_trigger_reset = true;
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_timezone_unsupported(
+                features, true, true, message));
+
+    message->event_trigger_reset = false;
 
     /* Invalid trigger list. */
     message->event_trigger_present = true;
@@ -427,7 +442,7 @@ static void pcc_rule_netloc_unsupported(abts_case *tc, void *data)
 
     ABTS_INT_EQUAL(tc, 0,
             ogs_diam_gx_netloc_timezone_unsupported(
-                features, true, message));
+                features, true, false, message));
 
     ogs_free(message);
 }

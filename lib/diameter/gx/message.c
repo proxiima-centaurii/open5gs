@@ -145,6 +145,7 @@ bool ogs_diam_gx_netloc_event_after_update(
 
 bool ogs_diam_gx_netloc_timezone_unsupported(
         uint32_t negotiated_features, bool untrusted_wlan,
+        bool previous_event_requested,
         const ogs_diam_gx_message_t *message)
 {
     int i;
@@ -152,7 +153,8 @@ bool ogs_diam_gx_netloc_timezone_unsupported(
 
     if (!(negotiated_features & OGS_DIAM_GX_FEATURE_NETLOC) ||
         !untrusted_wlan ||
-        !ogs_diam_gx_netloc_event_after_update(false, message))
+        !ogs_diam_gx_netloc_event_after_update(
+            previous_event_requested, message))
         return false;
 
     if (message->session_data.num_of_pcc_rule <= 0 ||
