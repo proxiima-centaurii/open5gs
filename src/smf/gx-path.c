@@ -38,6 +38,9 @@ struct sess_state {
     uint32_t cc_request_type;
     uint32_t cc_request_number;
 
+    uint32_t netloc_negotiated_features;
+    bool netloc_untrusted_wlan;
+
     struct timespec ts; /* Time of sending the message */
 };
 
@@ -346,6 +349,8 @@ void smf_gx_send_ccr(smf_sess_t *sess, ogs_pool_id_t xact_id,
         ogs_assert(ret == 0);
     }
     
+    sess_data->netloc_untrusted_wlan = false;
+
     if (cc_request_type != OGS_DIAM_GX_CC_REQUEST_TYPE_TERMINATION_REQUEST) {
         /* Set Supported-Features */
         ret = fd_msg_avp_new(ogs_diam_gx_supported_features, 0, &avp);
@@ -740,6 +745,9 @@ void smf_gx_send_ccr(smf_sess_t *sess, ogs_pool_id_t xact_id,
             /*
              * Currently, only Untrusted non-3GPP access via ePDG is supported.
              */
+            sess_data->netloc_untrusted_wlan =
+                sess->gtp_rat_type == OGS_GTP2_RAT_TYPE_WLAN;
+
             val.u32 = OGS_DIAM_GX_AN_UNTRUSTED;
             ret = fd_msg_avp_setvalue (avp, &val);
             ogs_assert(ret == 0);
@@ -1283,6 +1291,22 @@ static void smf_gx_cca_cb(void *data, struct msg **msg)
     }
 
 process_message:
+    if (!error && gx_message && sess_data) {
+        if (gx_message->cc_request_type ==
+                OGS_DIAM_GX_CC_REQUEST_TYPE_INITIAL_REQUEST) {
+            sess_data->netloc_negotiated_features = 0;
+
+            if (gx_message->result_code == ER_DIAMETER_SUCCESS &&
+                gx_message->peer_feature_list_1_present)
+                sess_data->netloc_negotiated_features =
+                    gx_message->peer_feature_list_1 &
+                    OGS_DIAM_GX_LOCAL_FEATURE_LIST_1;
+        } else if (gx_message->cc_request_type ==
+                OGS_DIAM_GX_CC_REQUEST_TYPE_TERMINATION_REQUEST) {
+            sess_data->netloc_negotiated_features = 0;
+        }
+    }
+
     /* Prepare the event if no critical errors occurred */
     if (!error && gx_message) {
         e = smf_event_new(SMF_EVT_GX_MESSAGE);
@@ -1423,6 +1447,7 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
     uint32_t result_code = 0;
     uint32_t experimental_result_code = 0;
     int error = 0;
+    bool netloc_access_unsupported = false;
 
     ogs_assert(msg);
 
@@ -1625,6 +1650,12 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
 
     /* Send Gx Event to SMF State Machine only if no error occurred */
     if (!error) {
+        netloc_access_unsupported =
+            ogs_diam_gx_netloc_timezone_unsupported(
+                sess_data->netloc_negotiated_features,
+                sess_data->netloc_untrusted_wlan,
+                gx_message);
+
         e = smf_event_new(SMF_EVT_GX_MESSAGE);
         ogs_assert(e);
 
@@ -1663,6 +1694,19 @@ static int smf_gx_rar_cb( struct msg **msg, struct avp *avp,
     /* Set the Origin-Host, Origin-Realm, and Result-Code AVPs */
     ret = fd_msg_rescode_set(ans, (char *)"DIAMETER_SUCCESS", NULL, NULL, 1);
     ogs_assert(ret == 0);
+
+    if (netloc_access_unsupported) {
+        ret = fd_msg_avp_new(
+                ogs_diam_gx_netloc_access_support, 0, &avp);
+        ogs_assert(ret == 0);
+
+        val.u32 = OGS_DIAM_GX_NETLOC_ACCESS_NOT_SUPPORTED;
+        ret = fd_msg_avp_setvalue(avp, &val);
+        ogs_assert(ret == 0);
+
+        ret = fd_msg_avp_add(ans, MSG_BRW_LAST_CHILD, avp);
+        ogs_assert(ret == 0);
+    }
 
     /* Send the answer */
     ret = fd_msg_send(msg, NULL, NULL);

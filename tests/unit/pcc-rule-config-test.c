@@ -373,6 +373,65 @@ static void pcc_rule_netloc_event_lifecycle(abts_case *tc, void *data)
     ogs_free(message);
 }
 
+static void pcc_rule_netloc_unsupported(abts_case *tc, void *data)
+{
+    ogs_diam_gx_message_t *message =
+        ogs_calloc(1, sizeof(*message));
+    uint32_t features = OGS_DIAM_GX_FEATURE_NETLOC;
+
+    ogs_assert(message);
+
+    message->event_trigger_present = true;
+    message->access_network_info_report = true;
+    message->session_data.num_of_pcc_rule = 1;
+
+    message->session_data.pcc_rule[0].required_access_info =
+        OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
+
+    /* Synthetic negotiated session with unsupported access. */
+    ABTS_INT_EQUAL(tc, 1,
+            ogs_diam_gx_netloc_timezone_unsupported(
+                features, true, message));
+
+    /* Capability not negotiated. */
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_timezone_unsupported(
+                0, true, message));
+
+    /* Access must be explicitly classified as untrusted WLAN. */
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_timezone_unsupported(
+                features, false, message));
+
+    /* Mixed requests must not be classified as unsupported. */
+    message->session_data.pcc_rule[0].required_access_info |=
+        OGS_PCC_ACCESS_INFO_USER_LOCATION;
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_timezone_unsupported(
+                features, true, message));
+
+    message->session_data.pcc_rule[0].required_access_info =
+        OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
+
+    /* Absent trigger list. */
+    message->event_trigger_present = false;
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_timezone_unsupported(
+                features, true, message));
+
+    /* Invalid trigger list. */
+    message->event_trigger_present = true;
+    message->event_trigger_invalid = true;
+
+    ABTS_INT_EQUAL(tc, 0,
+            ogs_diam_gx_netloc_timezone_unsupported(
+                features, true, message));
+
+    ogs_free(message);
+}
+
 static void pcc_rule_remove_access_info(abts_case *tc, void *data)
 {
     ogs_pcc_rule_t rules[4] = {0};
@@ -438,6 +497,7 @@ abts_suite *test_pcc_rule_config(abts_suite *suite)
     abts_run_test(suite, pcc_rule_access_info_validation, NULL);
     abts_run_test(suite, pcc_rule_netloc_event_list, NULL);
     abts_run_test(suite, pcc_rule_netloc_event_lifecycle, NULL);
+    abts_run_test(suite, pcc_rule_netloc_unsupported, NULL);
     abts_run_test(suite, pcc_rule_remove_access_info, NULL);
     abts_run_test(suite, pcc_rule_access_info_copy, NULL);
     abts_run_test(suite, pcc_rule_max_rules, NULL);

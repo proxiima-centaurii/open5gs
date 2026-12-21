@@ -143,6 +143,34 @@ bool ogs_diam_gx_netloc_event_after_update(
     return message->access_network_info_report;
 }
 
+bool ogs_diam_gx_netloc_timezone_unsupported(
+        uint32_t negotiated_features, bool untrusted_wlan,
+        const ogs_diam_gx_message_t *message)
+{
+    int i;
+    uint8_t required_info = 0;
+
+    if (!(negotiated_features & OGS_DIAM_GX_FEATURE_NETLOC) ||
+        !untrusted_wlan ||
+        !ogs_diam_gx_netloc_event_after_update(false, message))
+        return false;
+
+    if (message->session_data.num_of_pcc_rule <= 0 ||
+        message->session_data.num_of_pcc_rule >
+            OGS_MAX_NUM_OF_PCC_RULE)
+        return false;
+
+    for (i = 0; i < message->session_data.num_of_pcc_rule; i++)
+        required_info |=
+            message->session_data.pcc_rule[i].required_access_info;
+
+    /*
+     * TS 29.212, clause 4.5.22, Note 3.
+     * Do not classify mixed information requests as unsupported.
+     */
+    return required_info == OGS_PCC_ACCESS_INFO_MS_TIME_ZONE;
+}
+
 uint8_t ogs_diam_gx_required_access_info_mask(
         uint32_t vendor, int32_t value)
 {
